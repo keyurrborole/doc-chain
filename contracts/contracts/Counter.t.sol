@@ -2,12 +2,8 @@
 pragma solidity ^0.8.28;
 
 import {Counter} from "./Counter.sol";
-import {Test} from "forge-std/Test.sol";
 
-// Solidity tests are compatible with foundry, so they
-// use the same syntax and offer the same functionality.
-
-contract CounterTest is Test {
+contract CounterTest {
   Counter counter;
 
   function setUp() public {
@@ -26,7 +22,12 @@ contract CounterTest is Test {
   }
 
   function test_IncByZero() public {
-    vm.expectRevert();
-    counter.incBy(0);
+    bool reverted;
+    try counter.incBy(0) {
+      reverted = false;
+    } catch {
+      reverted = true;
+    }
+    require(reverted, "Expected incBy(0) to revert");
   }
 }

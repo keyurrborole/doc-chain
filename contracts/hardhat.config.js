@@ -1,14 +1,21 @@
-import "@nomicfoundation/hardhat-toolbox";
-import dotenv from "dotenv";
-dotenv.config();
+require("@nomicfoundation/hardhat-toolbox");
+require("dotenv").config();
 
-export default {
-  solidity: "0.8.19",
-  networks: {
-    amoy: {
-      url: "https://rpc-amoy.polygon.technology/",
-      accounts: [process.env.PRIVATE_KEY],
-      chainId: 80002,
-    },
+const networks = {
+  localhost: {
+    url: "http://127.0.0.1:8545",
   },
+};
+
+if (process.env.PRIVATE_KEY) {
+  networks.amoy = {
+    url: "https://rpc-amoy.polygon.technology/",
+    accounts: [process.env.PRIVATE_KEY],
+    chainId: 80002,
+  };
+}
+
+module.exports = {
+  solidity: "0.8.28",
+  networks,
 };

@@ -67,15 +67,17 @@ def issue_document():
         tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
         receipt = w3.eth.wait_for_transaction_receipt(tx_hash)
 
-        # Generate QR code
-        qr_data = f"VERIFY:{hex_hash}"
-        qr_code = generate_qr_code(qr_data)
+        # Create a verification URL so scanners can verify without re-uploading
+        base_url = request.host_url.rstrip('/')
+        verify_url = f"{base_url}/verify-by-hash?hash={hex_hash}"
+        qr_code = generate_qr_code(verify_url)
 
         return jsonify({
             "success": True,
             "docHash": hex_hash,
             "txHash": tx_hash.hex(),
-            "qrCode": qr_code
+            "qrCode": qr_code,
+            "verifyUrl": verify_url
         })
 
     except Exception as e:
@@ -141,6 +143,47 @@ def revoke_document():
         w3.eth.wait_for_transaction_receipt(tx_hash)
 
         return jsonify({"success": True, "txHash": tx_hash.hex()})
+
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/verify-by-hash", methods=["GET"])
+def verify_by_hash():
+    try:
+        hex_hash = request.args.get("hash")
+        if not hex_hash:
+            return jsonify({"success": False, "error": "Missing 'hash' parameter"}), 400
+
+        doc_hash = hash_to_bytes32(hex_hash)
+
+        result = contract.functions.verifyDocument(doc_hash).call()
+
+        exists     = result[0]
+        is_revoked = result[1]
+        doc_id     = result[2]
+        issuer     = result[3]
+        owner      = result[4]
+        doc_type   = result[5]
+        issued_at  = result[6]
+
+        if not exists:
+            return jsonify({
+                "success": True,
+                "verified": False,
+                "message": "Document not found on blockchain"
+            })
+
+        return jsonify({
+            "success": True,
+            "verified": True,
+            "isRevoked": is_revoked,
+            "docId": doc_id,
+            "issuerName": issuer,
+            "ownerName": owner,
+            "docType": doc_type,
+            "issuedAt": timestamp_to_date(issued_at)
+        })
 
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
